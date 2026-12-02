@@ -3173,6 +3173,17 @@ function generarDocAutorizacion(){
               vals['{{3}}']='';vals['{{5}}']='';vals['{{6}}']='';vals['{{7}}']='';vals['{{8}}']='';
             }
           }
+          if(!f[19]){
+            // Sin c\u00f3nyuge: se quita la cl\u00e1usula de asentimiento (la numeraci\u00f3n es autom\u00e1tica) y la firma del c\u00f3nyuge
+            var quitarP=function(marker,conPrevio){
+              var ix=xml.indexOf(marker);if(ix<0)return;
+              var st=xml.lastIndexOf('<w:p ',ix),en=xml.indexOf('</w:p>',ix)+6;
+              if(conPrevio){var pv=xml.lastIndexOf('<w:p ',st-1);if(pv>-1&&xml.slice(pv,st).replace(/<[^>]+>/g,'').trim()==='')st=pv;}
+              xml=xml.slice(0,st)+xml.slice(en);
+            };
+            quitarP('{{19}}',false);
+            quitarP('Conyuge:',true);
+          }
           Object.keys(vals).forEach(function(k){
             var v=vals[k]||'';
             xml=xml.split(k).join(v);
