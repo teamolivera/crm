@@ -3029,17 +3029,10 @@ function abrirFormAutorizacion(){
     +'<div style="font-size:13px;color:#888;margin-top:2px">Completá los datos y descargá el documento</div></div>'
     +'<button class="btn" onclick="loadDocumentos()">← Volver</button></div>'
     +'<div class="card">'
-    +'<div class="section-divider" style="margin-top:0">Datos del autorizante</div>'
-    +'<div class="row"><div class="form-group"><label>(1) Nombre completo</label><input id="d1" autocomplete="off"/></div>'
-    +'<div class="form-group"><label>(2) DNI</label><input id="d2" autocomplete="off"/></div></div>'
-    +'<div class="row"><div class="form-group"><label>(3) CUIT/CUIL</label><input id="d3" autocomplete="off"/></div>'
-    +'<div class="form-group"><label>(7) Celular</label><input id="d7" autocomplete="off"/></div></div>'
-    +'<div class="row"><div class="form-group"><label>(4) Domicilio (calle y número)</label><input id="d4" autocomplete="off"/></div>'
-    +'<div class="form-group"><label>(5) Localidad</label><input id="d5" autocomplete="off"/></div></div>'
-    +'<div class="form-group"><label>(6) Jurisdicción del autorizante</label>'
-    +'<select id="d6"><option value="Ciudad Autónoma de Buenos Aires">Ciudad Autónoma de Buenos Aires</option>'
-    +'<option value="Provincia de Buenos Aires">Provincia de Buenos Aires</option></select></div>'
-    +'<div class="form-group"><label>(8) Email</label><input id="d8" type="email" autocomplete="off"/></div>'
+    +'<div class="section-divider" style="margin-top:0">Cantidad de autorizantes</div>'
+    +'<div class="form-group"><label>¿Cuántos autorizantes son?</label>'
+    +'<select id="dCant" onchange="renderAutorizantes()">'+[1,2,3,4,5,6].map(function(n){return '<option value="'+n+'">'+n+'</option>';}).join('')+'</select></div>'
+    +'<div id="autorizantes-box"></div>'
     +'<div class="section-divider">Datos del inmueble</div>'
     +'<div class="row"><div class="form-group"><label>(9) Calle del inmueble</label><input id="d9" autocomplete="off"/></div>'
     +'<div class="form-group"><label>(10) Número</label><input id="d10" autocomplete="off"/></div>'
@@ -3072,6 +3065,33 @@ function abrirFormAutorizacion(){
     +'</div><div id="doc-status" style="margin-top:1rem;font-size:13px;color:#888;text-align:center"></div>'
     +'</div>';
   document.getElementById('tabContent').innerHTML=html;
+  renderAutorizantes();
+}
+
+function renderAutorizantes(){
+  var box=document.getElementById('autorizantes-box');if(!box)return;
+  var n=parseInt(document.getElementById('dCant').value,10)||1;
+  var keys=['1','2','3','7','4','5','6','8'];
+  var prev={};
+  for(var p=1;p<=6;p++){keys.forEach(function(k){var e=document.getElementById(pid(p,k));if(e)prev[pid(p,k)]=e.value;});}
+  function pid(p,k){return p===1?'d'+k:'a'+p+'_'+k;}
+  var h='';
+  for(var p=1;p<=n;p++){
+    var t=n>1?'Datos del autorizante '+p+' de '+n:'Datos del autorizante';
+    h+='<div class="section-divider">'+t+'</div>'
+    +'<div class="row"><div class="form-group"><label>Nombre completo</label><input id="'+pid(p,'1')+'" autocomplete="off"/></div>'
+    +'<div class="form-group"><label>DNI</label><input id="'+pid(p,'2')+'" autocomplete="off"/></div></div>'
+    +'<div class="row"><div class="form-group"><label>CUIT/CUIL</label><input id="'+pid(p,'3')+'" autocomplete="off"/></div>'
+    +'<div class="form-group"><label>Celular</label><input id="'+pid(p,'7')+'" autocomplete="off"/></div></div>'
+    +'<div class="row"><div class="form-group"><label>Domicilio (calle y número)</label><input id="'+pid(p,'4')+'" autocomplete="off"/></div>'
+    +'<div class="form-group"><label>Localidad</label><input id="'+pid(p,'5')+'" autocomplete="off"/></div></div>'
+    +'<div class="form-group"><label>Jurisdicción del autorizante</label>'
+    +'<select id="'+pid(p,'6')+'"><option value="Ciudad Autónoma de Buenos Aires">Ciudad Autónoma de Buenos Aires</option>'
+    +'<option value="Provincia de Buenos Aires">Provincia de Buenos Aires</option></select></div>'
+    +'<div class="form-group"><label>Email</label><input id="'+pid(p,'8')+'" type="email" autocomplete="off"/></div>';
+  }
+  box.innerHTML=h;
+  Object.keys(prev).forEach(function(id){var e=document.getElementById(id);if(e)e.value=prev[id];});
 }
 
 function vDoc(id){return document.getElementById(id)?document.getElementById(id).value.trim():'';}
@@ -3086,6 +3106,13 @@ function generarDocAutorizacion(){
     17:vDoc('d17'),18:vDoc('d18'),19:vDoc('d19'),20:vDoc('d20'),21:vDoc('d21'),
     22:vDoc('d22'),23:vDoc('d23'),24:vDoc('d24'),25:vDoc('d25')};
   if(!f[1]||!f[2]||!f[9]){alert('Complet\u00e1 al menos nombre completo, DNI y calle del inmueble.');return;}
+  var nAut=parseInt(vDoc('dCant'),10)||1;
+  var pers=[];
+  for(var q=1;q<=nAut;q++){
+    function g(k){return vDoc(q===1?'d'+k:'a'+q+'_'+k);}
+    if(!g('1')||!g('2')){alert('Complet\u00e1 nombre y DNI del autorizante '+q+'.');return;}
+    pers.push({n:g('1'),d:g('2'),c:g('3'),dom:g('4'),loc:g('5'),jur:g('6'),cel:g('7'),mail:g('8')});
+  }
   var btn=document.getElementById('btn-gen-doc');
   var st=document.getElementById('doc-status');
   btn.disabled=true;btn.textContent='Generando...';
@@ -3124,6 +3151,28 @@ function generarDocAutorizacion(){
             '{{16}}':f[16],'{{17}}':f[17],'{{18}}':f[18],'{{19}}':f[19],'{{20}}':f[20],
             '{{21}}':f[21],'{{22}}':f[22],'{{23}}':fecha,'{{24}}':f[24],'{{25}}':f[25]
           };
+          function xe(t){return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+          function unir(a){return a.length<2?a.join(''):a.slice(0,-1).join('; ')+' y '+a[a.length-1];}
+          if(nAut>1){
+            var a0=xml.indexOf('quien suscribe {{1}}');
+            var a1=xml.indexOf('{{8}}',a0);
+            if(a0>-1&&a1>-1){
+              var tx=pers.map(function(p){
+                return xe(p.n)+', D.N.I N\u00b0: '+xe(p.d)+', CUIT/ CUIL N\u00b0 '+xe(p.c)+', domiciliado/a en la '+xe(p.dom)+', de la localidad de '+xe(p.loc)+', '+xe(p.jur)+', Celular '+xe(p.cel)+', constituyendo domicilio electr\u00f3nico a los efectos de la presente, en el e-mail: '+xe(p.mail);
+              });
+              xml=xml.slice(0,a0)+'quienes suscriben '+unir(tx)+xml.slice(a1+5);
+              // plural en la misma cl\u00e1usula
+              var rep=function(a,b){var k=xml.indexOf(a,a0);if(k>-1)xml=xml.slice(0,k)+b+xml.slice(k+a.length);};
+              rep('en su car\u00e1cter de propietario, en adelante el ','en su car\u00e1cter de propietarios, en adelante los ');
+              rep('<w:t>\u201cAUTORIZANTE\u201d</w:t>','<w:t>\u201cAUTORIZANTES\u201d</w:t>');
+              rep('<w:t xml:space="preserve">, quien </w:t>','<w:t xml:space="preserve">, quienes </w:t>');
+              rep('<w:t>AUTORIZA</w:t>','<w:t>AUTORIZAN</w:t>');
+              // cl\u00e1usula del cliente: nombres y DNI de todos
+              vals['{{1}}']=unir(pers.map(function(p){return p.n;})).replace(/; /g,', ');
+              vals['{{2}}']=unir(pers.map(function(p){return p.d;})).replace(/; /g,', ');
+              vals['{{3}}']='';vals['{{5}}']='';vals['{{6}}']='';vals['{{7}}']='';vals['{{8}}']='';
+            }
+          }
           Object.keys(vals).forEach(function(k){
             var v=vals[k]||'';
             xml=xml.split(k).join(v);
